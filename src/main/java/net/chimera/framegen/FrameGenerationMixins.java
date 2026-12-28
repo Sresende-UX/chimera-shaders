@@ -1,31 +1,31 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 
-package net.chimera.mixin;
+package net.chimera.framegen;
 
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 
 /**
- * Skips the Windows-only Streamline frame-generation mixins on non-Windows platforms so their
- * VulkanMod {@code @Redirect} hooks do not conflict with macOS/Linux Vulkan mods (such as MetalFX For MC).
+ * Leaves Frame Generation's hooks out where it can't run: only Windows has it. Elsewhere they would do nothing but
+ * clash with mods that hook the same VulkanMod calls, such as MetalFX For MC.
  */
-public final class ChimeraMixinPlugin implements IMixinConfigPlugin {
-    private static final String FRAME_GENERATION_PREFIX = "net.chimera.mixin.ChimeraFrameGeneration";
-
-    static boolean isWindows(String osName) {
-        return osName != null && osName.toLowerCase(Locale.ROOT).contains("win");
-    }
-
-    static boolean shouldApply(String mixinClassName, boolean windows) {
-        return windows || !mixinClassName.startsWith(FRAME_GENERATION_PREFIX);
-    }
+public final class FrameGenerationMixins implements IMixinConfigPlugin {
+    private static final String PREFIX = "net.chimera.mixin.ChimeraFrameGeneration";
 
     private final boolean windows = isWindows(System.getProperty("os.name"));
+
+    /** As LWJGL's Platform tells it, without loading LWJGL this early. */
+    static boolean isWindows(String osName) {
+        return osName.startsWith("Windows");
+    }
+
+    static boolean applies(String mixinClassName, boolean windows) {
+        return windows || !mixinClassName.startsWith(PREFIX);
+    }
 
     @Override
     public void onLoad(String mixinPackage) {
@@ -38,7 +38,7 @@ public final class ChimeraMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        return shouldApply(mixinClassName, this.windows);
+        return applies(mixinClassName, windows);
     }
 
     @Override
